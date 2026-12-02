@@ -8,6 +8,10 @@ Run a local, OpenAI-compatible API for Amazon Bedrock. The gateway signs every r
 
 > **Local by design.** The gateway has no client authentication. It binds to `127.0.0.1` by default; anyone who can reach it can use your AWS credentials to invoke Bedrock. Do not expose it to an untrusted network.
 
+## Why this project
+
+The [Amazon Bedrock Ergo coding tools guide](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0-coding-tools.html) was the starting point for this project. Its `AWS_BEARER_TOKEN_BEDROCK` approach did not fit how I want to handle credentials: it is another secret to store, rotate, and protect. This gateway does not use that variable; it signs requests with IAM credentials from the standard AWS credential chain, so IAM Identity Center, instance roles, task roles, and normal AWS credential rotation work without putting a Bedrock API key in `.env`.
+
 ## Architecture
 
 ```text
@@ -133,6 +137,12 @@ wire_api = "responses"
 - Request and response bodies are not logged.
 - The Claude Code proxy uses a local LiteLLM master key (`sk-ergo-local`). It is not an AWS credential.
 - See [SECURITY.md](SECURITY.md) for vulnerability reporting.
+
+### AWS credential guidance
+
+- **Production on AWS:** avoid `AWS_BEARER_TOKEN_BEDROCK` altogether. Use native IAM roles — EC2 instance profiles, ECS task roles, or Lambda execution roles — so the AWS SDK rotates temporary credentials automatically with zero static secrets.
+- **Local development:** use IAM Identity Center (`aws sso login`). If a tool requires a Bedrock API key, prefer a short-term key so an accidental leak expires within hours.
+- **If a long-term key is unavoidable:** use it only for third-party tools that cannot authenticate through IAM/STS. Set a strict expiration, replace the default `AmazonBedrockLimitedAccess` policy with least-privilege permissions (for example, `bedrock:InvokeModel` on specific model ARNs), and store it in a secrets manager rather than a `.env` file.
 
 ## Development
 

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Standardized on uv as the only package and tool manager, with a committed `uv.lock` for reproducible environments. pip is no longer used by the Makefile or CI.
+- Documented the project's motivation for avoiding `AWS_BEARER_TOKEN_BEDROCK` and added AWS credential guidance for production, local development, and long-term keys.
 
 ## [0.1.0] - 2026-12-02
 
