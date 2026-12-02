@@ -4,13 +4,15 @@ Thank you for considering a contribution. This project values small, reviewable 
 
 ## Development setup
 
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first, then:
+
 ```bash
 git clone https://github.com/BOPOHA/bedrock-ergo-gateway.git
 cd bedrock-ergo-gateway
 make build
 ```
 
-`make build` creates `.venv` and installs the project in editable mode with the development dependencies.
+`make build` runs `uv sync --extra dev`, which creates `.venv` from `uv.lock` and installs the project in editable mode with the development dependencies. uv is the only package manager used by the project; do not add pip-based setup steps.
 
 ## Workflow
 
@@ -33,6 +35,7 @@ make build
 - Preserve the header allowlists. New forwarded headers must be justified in the pull request.
 - Add tests for new routes, error paths, and signing behaviour. Tests must not call AWS.
 - Keep Python 3.10 compatibility and the existing public CLI behaviour unless a change is discussed first.
+- If you change dependencies in `pyproject.toml`, run `make lock` and commit `uv.lock`.
 - Update `CHANGELOG.md` for user-visible changes.
 
 ## Reporting security issues

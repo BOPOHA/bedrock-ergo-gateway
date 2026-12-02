@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Standardized on uv as the only package and tool manager, with a committed `uv.lock` for reproducible environments. pip is no longer used by the Makefile or CI.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

@@ -22,10 +22,10 @@ Claude Code ──► LiteLLM :8000 ──► SigV4 gateway :8001 ──► Bedr
 
 ## Requirements
 
-- Python 3.10 or later
+- Python 3.10 or later (uv can install it for you)
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) for the Python environment and the Claude Code proxy
 - An AWS profile or role with permission to invoke the model and its inference profile
 - An AWS Region where the model is available
-- [uv](https://docs.astral.sh/uv/getting-started/installation/) for the Claude Code proxy
 
 For an SSO profile, run `aws sso login --profile YOUR_PROFILE` first. See the [AWS prerequisites](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-prereq.html) and the [Ergo coding tools guide](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0-coding-tools.html). Responses API calls can also require permission for the default Bedrock project.
 
@@ -45,6 +45,16 @@ make run              # LiteLLM on :8000, gateway on :8001
 ```
 
 `.env` is optional and is loaded as shell commands by the `make` targets. Its values take precedence over variables already in the shell. Keep it local and free of secrets; AWS credentials belong in the standard AWS credential chain. Git ignores `.env`.
+
+## Tooling
+
+uv is the only package and tool manager used by this repository:
+
+- `uv sync --extra dev` creates `.venv` and installs the locked project dependencies from `uv.lock`.
+- `uv tool run` runs the pinned LiteLLM CLI in an isolated environment, so its dependencies never mix with the gateway's.
+- There are no pip commands in the Makefile or CI.
+
+After changing dependencies in `pyproject.toml`, run `make lock` (or `uv lock`) and commit `uv.lock`.
 
 ## Configuration
 
@@ -127,7 +137,7 @@ wire_api = "responses"
 ## Development
 
 ```bash
-make build    # create .venv and install the project with development tools
+make build    # sync .venv from uv.lock with development tools
 make test     # run the test suite (no AWS credentials required)
 make lint     # ruff check and formatting check
 make format   # apply ruff fixes and formatting
@@ -143,7 +153,8 @@ This project follows [Semantic Versioning](https://semver.org/). To cut a releas
 
 1. Update `__version__` in `bedrock_ergo_gateway/__init__.py`.
 2. Move the relevant entries in [CHANGELOG.md](CHANGELOG.md) under a new version heading.
-3. Commit, tag as `vX.Y.Z`, and push the tag. The release workflow builds the distributions and creates a GitHub release.
+3. Run `uv lock` if dependencies changed and commit `uv.lock`.
+4. Commit, tag as `vX.Y.Z`, and push the tag. The release workflow builds the distributions and creates a GitHub release.
 
 ## Contributing
 

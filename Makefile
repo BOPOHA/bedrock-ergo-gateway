@@ -1,18 +1,15 @@
-PYTHON ?= python3
+UV ?= uv
 VENV := .venv
 VENV_BIN := $(VENV)/bin
 VENV_PYTHON := $(VENV_BIN)/python
-STAMP := $(VENV)/.installed
 
-.PHONY: build run run-openai test lint format dist clean
+.PHONY: build lock run run-openai test lint format dist clean
 
-build: $(STAMP)
+build:
+	$(UV) sync --extra dev
 
-$(STAMP): pyproject.toml
-	$(PYTHON) -m venv $(VENV)
-	$(VENV_PYTHON) -m pip install --upgrade pip
-	$(VENV_PYTHON) -m pip install -e '.[dev]'
-	touch $@
+lock:
+	$(UV) lock
 
 run: build
 	@if [ -f .env ]; then set -a; . ./.env; set +a; fi; exec $(VENV_BIN)/bedrock-ergo-claude $(ARGS)
