@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-02
+
+### Added
+
+- OpenAI-compatible Amazon Bedrock gateway with SigV4 request signing.
+- Support for Responses, Chat Completions, response retrieval/deletion, cancellation, client-side tools, and streaming.
+- Local `GET /v1/models` and `GET /healthz` endpoints.
+- Standard AWS credential-chain support, including SSO and refreshed credentials.
+- Public boto3 endpoint resolution, including custom, FIPS, dual-stack, and partition-specific endpoints.
+- Claude Code proxy launcher with a pinned LiteLLM version, health-gated startup, and process-group supervision.
+- Configurable host, ports, model, region, log level, and LiteLLM version.
+- HTTP/1.1 response handling with content-length forwarding and connection-delimited streaming.
+- Request validation for transfer encoding, duplicate or invalid content lengths, and oversized bodies.
+- Test suite with mocked Bedrock endpoints, plus CI, linting, packaging, and release automation.
+- BSD 3-Clause license, contributor documentation, and security policy.
