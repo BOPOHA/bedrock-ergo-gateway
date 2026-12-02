@@ -12,6 +12,8 @@ Run a local, OpenAI-compatible API for Amazon Bedrock. The gateway signs every r
 
 The [Amazon Bedrock Ergo coding tools guide](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0-coding-tools.html) was the starting point for this project. Its `AWS_BEARER_TOKEN_BEDROCK` approach did not fit how I want to handle credentials: it is another secret to store, rotate, and protect. This gateway does not use that variable; it signs requests with IAM credentials from the standard AWS credential chain, so IAM Identity Center, instance roles, task roles, and normal AWS credential rotation work without putting a Bedrock API key in `.env`.
 
+Any AWS profile works, whether it uses static access keys or IAM Identity Center (SSO). Temporary credentials are strongly preferred.
+
 ## Architecture
 
 ```text
