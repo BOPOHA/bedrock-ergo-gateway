@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Added OpenCode setup instructions and an example configuration. The instructions explain direct gateway access with `make run-openai` and access through LiteLLM with `make run`. The example uses the OpenCode 2.4.4 `providers` format, sends `max_completion_tokens`, and exposes the `low`, `medium`, `high`, `xhigh`, and `max` reasoning variants.
 - Added a Known issues section and a Debug a request section to the README. They describe Claude Code in Bedrock mode that skips the proxy, the default Bedrock project permission, and how to test the gateway and the proxy with curl.
 - `bedrock-ergo-claude` now honors `BEDROCK_MODEL` (and a new `--model` flag): `litellm.yaml` is a template with a `{{BEDROCK_MODEL}}` placeholder, so the model and inference profile follow `.env` instead of being hardcoded.
 - Standardized on uv as the only package and tool manager, with a committed `uv.lock` for reproducible environments. pip is no longer used by the Makefile or CI.

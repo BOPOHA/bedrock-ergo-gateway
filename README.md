@@ -96,6 +96,45 @@ Use `global.amazon.ergo-1.0` or a Region-specific inference profile such as `us.
 
 The Responses API stores responses by default. Set `store` to `false` if you do not want Bedrock to retain them. See the [AWS Responses API documentation](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-responses-api.html) for retention and cross-Region behaviour.
 
+### OpenCode
+
+Install [OpenCode](https://opencode.ai/docs/). This example uses the configuration format for OpenCode 2.4.4.
+
+Set your AWS profile in `.env`, as shown in [Quick start](#quick-start). **Both `make run-openai` and `make run` work with OpenCode.** Choose a command from this table. The ports shown are the defaults.
+
+| Command | Request path | OpenCode base URL |
+| --- | --- | --- |
+| `make run-openai` | OpenCode → gateway on `8000` → Bedrock | `http://127.0.0.1:8000/v1` |
+| `make run` | OpenCode → LiteLLM on `8000` → gateway on `8001` → Bedrock | `http://127.0.0.1:8000/v1` |
+
+Use `make run-openai` to connect directly to the gateway. Use `make run` to use OpenCode and Claude Code with the same services. LiteLLM supports both the OpenAI and Anthropic APIs. It checks the local access key and can change request parameters. The supplied LiteLLM configuration sets medium reasoning and drops unsupported parameters. Both commands use the same AWS credential chain.
+
+For a direct connection, start the gateway from this repository:
+
+```bash
+make run-openai
+```
+
+Keep the gateway running. In a second terminal, add the settings from [`examples/opencode.json`](examples/opencode.json) to `opencode.json` in the project where you want to use OpenCode. You can also add them to `~/.config/opencode/opencode.json` for all projects. If the file already exists, merge the settings into it.
+
+The example defines the `bedrock-ergo` provider. It uses the Chat Completions API at `http://127.0.0.1:8000/v1`. The example works with either command. With `make run-openai`, the gateway ignores the `sk-ergo-local` key. With `make run`, LiteLLM requires that key. It is a local access key, not an AWS credential. The gateway signs requests with its AWS credentials and does not send the local key to AWS. OpenCode does not need an AWS profile or a Bedrock API key.
+
+Start OpenCode in your project directory:
+
+```bash
+opencode
+```
+
+If `opencode` is not in `PATH`, use `~/.opencode/bin/opencode`. The configured model is `bedrock-ergo/global.amazon.ergo-1.0`. Use `/models` to select it in an existing session.
+
+The example sets `settings.reasoningEffort` to `medium` and `limit.output` to `8192`. It also sets `compatibility.maxTokensField` to `max_completion_tokens`, the output-limit field used by the AWS Ergo Chat Completions examples. The `capabilities.reasoning.effort` list exposes the `low`, `medium`, `high`, `xhigh`, and `max` variants. Ergo always reasons. Do not set the effort to `none`; Bedrock returns a 400 error. You can increase `limit.output` for longer answers, up to `131072` tokens. Each request reserves its output limit against your Bedrock quota. The context limit is `1048568` tokens.
+
+If you change `BEDROCK_MODEL`, use the same inference profile ID as the key in `providers.bedrock-ergo.models` and in the top-level `model` value. For example, use `us.amazon.ergo-1.0` and `bedrock-ergo/us.amazon.ergo-1.0`. If you change `GATEWAY_PORT` for `make run-openai` or `LITELLM_PORT` for `make run`, update `settings.baseURL`.
+
+If `make run` already works with OpenCode, keep your setup. No port change is required. To connect directly to the gateway while `make run` is running, you can set `settings.baseURL` to `http://127.0.0.1:8001/v1`. This connection skips LiteLLM.
+
+See the OpenCode [provider guide](https://opencode.ai/docs/providers/) and [configuration guide](https://opencode.ai/docs/config/) for more settings.
+
 ### Claude Code
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run `make run`. The first start downloads the pinned LiteLLM release.
