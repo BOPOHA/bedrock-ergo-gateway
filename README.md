@@ -131,6 +131,98 @@ base_url = "http://127.0.0.1:8000/v1"
 wire_api = "responses"
 ```
 
+## Known issues
+
+This section gives information only. It does not change any default.
+
+### Claude Code does not use the proxy and returns `400 Request metadata contains a value that violates the regular expression`
+
+**Symptom.** You set `ANTHROPIC_BASE_URL` to the proxy address. Claude Code shows `Amazon Bedrock` in its banner. It says the model is not recognized. The first request fails with `API Error: 400 Request metadata contains a value that violates the regular expression`. The proxy log shows no request.
+
+**Cause.** The Claude Code settings turn on Bedrock mode. The `env` block of `~/.claude/settings.json` contains `"CLAUDE_CODE_USE_BEDROCK": "1"`. Claude Code applies the `env` block of a settings file after the shell environment. Your shell exports for the proxy have no effect. Claude Code sends the request, with `metadata.user_id`, directly to Bedrock. Bedrock rejects the metadata for Ergo. The proxy and the gateway are not involved.
+
+**Test results.** We pointed Claude Code at a local listener and recorded if a request arrived. The global settings file had `CLAUDE_CODE_USE_BEDROCK` set to `1`.
+
+| How `CLAUDE_CODE_USE_BEDROCK` was set | Result |
+| --- | --- |
+| Shell: `export CLAUDE_CODE_USE_BEDROCK=0`, or `CLAUDE_CODE_USE_BEDROCK=0 claude` | Bedrock mode stayed on. No request arrived. |
+| `--settings file.json` with `{"env": {"CLAUDE_CODE_USE_BEDROCK": "0"}}` | A request arrived. |
+| `--settings file.json` with `{"env": {"CLAUDE_CODE_USE_BEDROCK": ""}}` | A request arrived. |
+
+We also sent a captured Claude Code request through the proxy. The request used adaptive thinking, streaming, and `metadata.user_id` as a JSON string. The proxy returned a normal streamed response.
+
+**Suggested workaround (optional).** Use a second settings file that turns off Bedrock mode for one run. A second settings file can override the global file. A shell variable cannot. Save this text as `claude-ergo.json` in any directory:
+
+```json
+{
+  "env": {
+    "CLAUDE_CODE_USE_BEDROCK": "0",
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:8000",
+    "ANTHROPIC_AUTH_TOKEN": "sk-ergo-local",
+    "ANTHROPIC_MODEL": "global.amazon.ergo-1.0",
+    "ANTHROPIC_SMALL_FAST_MODEL": "global.amazon.ergo-1.0"
+  }
+}
+```
+
+Start Claude Code with this command:
+
+```bash
+claude --settings claude-ergo.json
+```
+
+Use the same model ID as `BEDROCK_MODEL`. Only this run is affected. Your usual Bedrock setup does not change. A `.claude/settings.local.json` file in the project directory also works, but it applies to each session that starts there. You can also remove `CLAUDE_CODE_USE_BEDROCK` from the global settings. Then any other Bedrock use of Claude Code stops working.
+
+### `403` with `bedrock:InvokeModel` on `project/default`
+
+The Responses API checks `bedrock:InvokeModel` on the default Bedrock project. An example of the resource is `arn:aws:bedrock:<region>:<account>:project/default`. The API checks this resource and the model. If your IAM policy lists each model, add the project ARN as a separate statement. This statement does not give access to any model.
+
+## Debug a request
+
+Use these steps to find which part of the setup fails. Do the steps in order.
+
+1. Make sure the AWS credentials are valid:
+
+   ```bash
+   aws sts get-caller-identity --profile YOUR_PROFILE
+   ```
+
+   If the command fails, run `aws sso login --profile YOUR_PROFILE`.
+
+2. Make sure the model ID exists in your account and Region:
+
+   ```bash
+   aws bedrock list-inference-profiles --type-equals SYSTEM_DEFINED \
+     --query "inferenceProfileSummaries[?contains(inferenceProfileId, 'ergo')].inferenceProfileId" \
+     --profile YOUR_PROFILE --region YOUR_REGION
+   ```
+
+3. Send a request to the gateway. This skips LiteLLM and Claude Code. With `make run`, the gateway uses port `8001`. With `make run-openai`, it uses port `8000`.
+
+   ```bash
+   curl -s http://127.0.0.1:8001/v1/responses \
+     -H 'Content-Type: application/json' \
+     -d '{"model":"YOUR_MODEL_ID","input":"ping","max_output_tokens":8192,"reasoning":{"effort":"medium"}}'
+   ```
+
+   If this request fails, the problem is in AWS access or in the model ID.
+
+4. Send a request to the Claude Code proxy (`make run` only):
+
+   ```bash
+   curl -s http://127.0.0.1:8000/v1/messages \
+     -H 'Authorization: Bearer sk-ergo-local' \
+     -H 'Content-Type: application/json' \
+     -H 'anthropic-version: 2023-06-01' \
+     -d '{"model":"YOUR_MODEL_ID","max_tokens":8192,"messages":[{"role":"user","content":"ping"}]}'
+   ```
+
+   If step 3 works and this request fails, check the model name in the LiteLLM config. Use `GET http://127.0.0.1:8000/v1/models` with the same `Authorization` header to see the names.
+
+5. If steps 3 and 4 work and Claude Code fails, Claude Code does not use the proxy. See the first known issue above.
+
+A `403` response names the action and the resource that AWS denied. Read the `is not authorized to perform` text. Add the named action on the named resource to the IAM policy of the role that you use. Use `aws sts get-caller-identity` to see which role you use.
+
 ## Security
 
 - The gateway has **no client authentication**. Keep it on a trusted interface, preferably `127.0.0.1`.

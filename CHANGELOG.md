@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Added a Known issues section and a Debug a request section to the README. They describe Claude Code in Bedrock mode that skips the proxy, the default Bedrock project permission, and how to test the gateway and the proxy with curl.
 - `bedrock-ergo-claude` now honors `BEDROCK_MODEL` (and a new `--model` flag): `litellm.yaml` is a template with a `{{BEDROCK_MODEL}}` placeholder, so the model and inference profile follow `.env` instead of being hardcoded.
 - Standardized on uv as the only package and tool manager, with a committed `uv.lock` for reproducible environments. pip is no longer used by the Makefile or CI.
 - Documented the project's motivation for avoiding `AWS_BEARER_TOKEN_BEDROCK` and added AWS credential guidance for production, local development, and long-term keys.
