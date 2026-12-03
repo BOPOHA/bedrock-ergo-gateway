@@ -1,7 +1,7 @@
 model_list:
-  - model_name: global.amazon.ergo-1.0
+  - model_name: {{BEDROCK_MODEL}}
     litellm_params:
-      model: openai/global.amazon.ergo-1.0
+      model: openai/{{BEDROCK_MODEL}}
       api_base: http://127.0.0.1:8001/v1
       api_key: sk-local
       extra_body:

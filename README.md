@@ -68,7 +68,7 @@ After changing dependencies in `pyproject.toml`, run `make lock` (or `uv lock`) 
 | --- | --- | --- |
 | `AWS_PROFILE` | — | AWS profile used for credentials |
 | `AWS_REGION` | profile region | Bedrock Region; `AWS_DEFAULT_REGION` also works |
-| `BEDROCK_MODEL` | `global.amazon.ergo-1.0` | Model ID returned by `GET /v1/models` |
+| `BEDROCK_MODEL` | `global.amazon.ergo-1.0` | Model or inference profile ID: returned by `GET /v1/models` and, for `make run`, substituted into the LiteLLM config. |
 | `GATEWAY_HOST` | `127.0.0.1` | Bind address for both services |
 | `GATEWAY_PORT` | `8000` | Standalone gateway port (`make run-openai`) |
 | `BEDROCK_GATEWAY_PORT` | `8001` | Internal gateway port for the Claude Code proxy (`make run`) |
@@ -112,7 +112,7 @@ claude
 
 Do **not** set `CLAUDE_CODE_USE_BEDROCK` for this setup; Claude Code talks to LiteLLM, and LiteLLM talks to the gateway.
 
-The LiteLLM configuration is [`bedrock_ergo_gateway/litellm.yaml`](bedrock_ergo_gateway/litellm.yaml). The local access key is `sk-ergo-local`.
+The LiteLLM configuration is a template, [`bedrock_ergo_gateway/litellm.yaml`](bedrock_ergo_gateway/litellm.yaml): `{{BEDROCK_MODEL}}` is replaced with `BEDROCK_MODEL` (or `--model`) at start, so the model name Claude Code sees follows your `.env`. Set `ANTHROPIC_MODEL` and `ANTHROPIC_SMALL_FAST_MODEL` to the same value. The local access key is `sk-ergo-local`.
 
 ### Codex
 

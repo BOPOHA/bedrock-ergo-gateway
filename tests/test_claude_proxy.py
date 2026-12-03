@@ -50,7 +50,7 @@ def health_server():
 def test_packaged_litellm_config_exists():
     config = packaged_litellm_config()
     assert config.is_file()
-    assert "global.amazon.ergo-1.0" in config.read_text()
+    assert "{{BEDROCK_MODEL}}" in config.read_text()
 
 
 def test_gateway_command_uses_current_interpreter():
@@ -58,6 +58,12 @@ def test_gateway_command_uses_current_interpreter():
     assert command[1:4] == ["-m", "bedrock_ergo_gateway", "--host"]
     assert "8001" in command
     assert command[-2:] == ["--log-level", "INFO"]
+    assert command[command.index("--model") + 1] == "global.amazon.ergo-1.0"
+
+
+def test_gateway_command_passes_selected_model():
+    command = gateway_command("127.0.0.1", 8001, "INFO", "example.custom-model-1")
+    assert command[command.index("--model") + 1] == "example.custom-model-1"
 
 
 def test_litellm_command_pins_version():
@@ -98,5 +104,38 @@ def test_render_litellm_config_leaves_custom_url_untouched(tmp_path):
     rendered = render_litellm_config(template, "127.0.0.1", 9001)
     try:
         assert "http://127.0.0.1:9999/v1" in rendered.read_text()
+    finally:
+        rendered.unlink()
+
+
+def test_render_litellm_config_substitutes_model(tmp_path):
+    template = tmp_path / "litellm.yaml"
+    template.write_text("model_name: {{BEDROCK_MODEL}}\nmodel: openai/{{BEDROCK_MODEL}}\n")
+    rendered = render_litellm_config(template, "127.0.0.1", 8001, "example.custom-model-1")
+    try:
+        text = rendered.read_text()
+        assert "model_name: example.custom-model-1" in text
+        assert "model: openai/example.custom-model-1" in text
+        assert "{{" not in text
+    finally:
+        rendered.unlink()
+
+
+def test_render_litellm_config_defaults_to_global_profile(tmp_path):
+    template = tmp_path / "litellm.yaml"
+    template.write_text("model_name: {{BEDROCK_MODEL}}\n")
+    rendered = render_litellm_config(template, "127.0.0.1", 8001)
+    try:
+        assert "model_name: global.amazon.ergo-1.0" in rendered.read_text()
+    finally:
+        rendered.unlink()
+
+
+def test_render_litellm_config_leaves_custom_model_untouched(tmp_path):
+    template = tmp_path / "litellm.yaml"
+    template.write_text("model_name: my-model\n")
+    rendered = render_litellm_config(template, "127.0.0.1", 8001, "example.custom-model-1")
+    try:
+        assert "model_name: my-model" in rendered.read_text()
     finally:
         rendered.unlink()

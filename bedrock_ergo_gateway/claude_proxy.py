@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 from bedrock_ergo_gateway import __version__
+from bedrock_ergo_gateway.gateway import DEFAULT_MODEL
 
 LOG = logging.getLogger("bedrock_ergo_gateway.claude_proxy")
 
@@ -28,6 +29,7 @@ DEFAULT_GATEWAY_PORT = 8001
 DEFAULT_PROXY_PORT = 8000
 DEFAULT_LITELLM_VERSION = "1.112.0"
 DEFAULT_GATEWAY_URL = "http://127.0.0.1:8001/v1"
+MODEL_PLACEHOLDER = "{{BEDROCK_MODEL}}"
 STARTUP_TIMEOUT = 30.0
 SHUTDOWN_TIMEOUT = 10.0
 
@@ -46,12 +48,21 @@ def connect_host(host: str) -> str:
     return host
 
 
-def render_litellm_config(template: Path, gateway_host: str, gateway_port: int) -> Path:
-    """Render the LiteLLM config with the selected gateway address.
+def render_litellm_config(
+    template: Path,
+    gateway_host: str,
+    gateway_port: int,
+    model: str = DEFAULT_MODEL,
+) -> Path:
+    """Render the LiteLLM config with the selected gateway address and model.
 
     The packaged configuration points at the default gateway URL. When the
     gateway port is changed, substitute that URL so LiteLLM follows it. Custom
     configurations that use a different URL are left untouched.
+
+    The template names the model with the ``{{BEDROCK_MODEL}}`` placeholder,
+    which is replaced with the selected model ID (``BEDROCK_MODEL`` or
+    ``--model``). Configurations without the placeholder are left untouched.
     """
 
     local_host = connect_host(gateway_host)
@@ -59,7 +70,9 @@ def render_litellm_config(template: Path, gateway_host: str, gateway_port: int) 
         local_host = f"[{local_host}]"
     gateway_url = f"http://{local_host}:{gateway_port}/v1"
 
-    rendered = template.read_text(encoding="utf-8").replace(DEFAULT_GATEWAY_URL, gateway_url)
+    rendered = (
+        template.read_text(encoding="utf-8").replace(DEFAULT_GATEWAY_URL, gateway_url).replace(MODEL_PLACEHOLDER, model)
+    )
     with tempfile.NamedTemporaryFile(
         mode="w",
         encoding="utf-8",
@@ -71,7 +84,7 @@ def render_litellm_config(template: Path, gateway_host: str, gateway_port: int) 
     return Path(config_file.name)
 
 
-def gateway_command(host: str, port: int, log_level: str) -> list[str]:
+def gateway_command(host: str, port: int, log_level: str, model: str = DEFAULT_MODEL) -> list[str]:
     return [
         sys.executable,
         "-m",
@@ -80,6 +93,8 @@ def gateway_command(host: str, port: int, log_level: str) -> list[str]:
         host,
         "--port",
         str(port),
+        "--model",
+        model,
         "--log-level",
         log_level,
     ]
@@ -187,6 +202,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="LiteLLM version to run through uv (default: %(default)s)",
     )
     parser.add_argument(
+        "--model",
+        default=os.environ.get("BEDROCK_MODEL") or DEFAULT_MODEL,
+        help="Bedrock model or inference profile ID (default: %(default)s)",
+    )
+    parser.add_argument(
         "--config",
         type=Path,
         default=packaged_litellm_config(),
@@ -223,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     try:
-        litellm_config = render_litellm_config(args.config, args.host, args.gateway_port)
+        litellm_config = render_litellm_config(args.config, args.host, args.gateway_port, args.model)
     except OSError as exc:
         LOG.error("Unable to render LiteLLM configuration: %s", exc)
         return 1
@@ -238,7 +258,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         try:
-            gateway = start_process(gateway_command(args.host, args.gateway_port, args.log_level))
+            gateway = start_process(gateway_command(args.host, args.gateway_port, args.log_level, args.model))
         except OSError as exc:
             LOG.error("Unable to start the Bedrock gateway: %s", exc)
             return 1
